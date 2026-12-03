@@ -1,0 +1,29 @@
+@import "tailwindcss";
+
+@theme {
+  --color-tinta: #16181d;
+  --color-tinta-suave: #5b606b;
+  --color-borde: #e6e4df;
+  --color-fondo: #ffffff;
+  --color-crema: #f6f5f2;
+  --color-marca: #1f8a5b;
+  --color-marca-osc: #176b46;
+  --color-whatsapp: #1fae55;
+  --color-alerta: #b42318;
+  --font-sans: var(--font-inter), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-titulo: var(--font-montserrat), var(--font-inter), system-ui, sans-serif;
+}
+
+html { scroll-behavior: smooth; }
+body { background: var(--color-fondo); color: var(--color-tinta); }
+h1, h2, h3 { font-family: var(--font-titulo); letter-spacing: -0.01em; }
+
+@utility contenedor { @apply mx-auto w-full max-w-6xl px-4; }
+@utility btn { @apply inline-flex items-center justify-center gap-2 rounded-md px-5 py-3 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50; }
+@utility btn-primario { @apply btn bg-tinta text-white hover:bg-black; }
+@utility btn-marca { @apply btn bg-marca text-white hover:bg-marca-osc; }
+@utility btn-whatsapp { @apply btn bg-whatsapp text-white hover:brightness-95; }
+@utility btn-borde { @apply btn border border-borde bg-white text-tinta hover:border-tinta; }
+@utility campo { @apply w-full rounded-md border border-borde bg-white px-3 py-2.5 text-sm outline-none focus:border-tinta focus:ring-2 focus:ring-tinta/10; }
+@utility etiqueta { @apply mb-1 block text-sm font-medium text-tinta; }
+@utility tarjeta { @apply rounded-lg border border-borde bg-white; }
