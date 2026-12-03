@@ -35,6 +35,8 @@ export function CarritoProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     try {
       const guardado = localStorage.getItem(CLAVE);
+      // Lectura única del carrito guardado en el navegador (sistema externo)
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       if (guardado) setItems(JSON.parse(guardado));
     } catch {
       /* sin almacenamiento */

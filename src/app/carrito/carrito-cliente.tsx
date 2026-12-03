@@ -37,6 +37,7 @@ export function CarritoCliente({ conSesion, conEmpresa }: { conSesion: boolean; 
     if (!listo) return;
     const lista = JSON.parse(clave) as [string, number][];
     if (!lista.length) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setLineas({});
       return;
     }

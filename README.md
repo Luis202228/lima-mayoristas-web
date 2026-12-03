@@ -36,7 +36,23 @@ cp .env.example .env.local  # y usa las claves que imprime supabase start
 npm run dev
 ```
 
-Pruebas: `psql "$DB_URL" -f supabase/tests/01_reglas_negocio.sql` y `node e2e/flujo-compra.mjs`.
+Pruebas:
+
+- Reglas de negocio: `psql "$DB_URL" -f supabase/tests/01_reglas_negocio.sql`
+- Compra en la tienda: `node e2e/flujo-compra.mjs`
+- Panel interno: `SUPABASE_SECRET_KEY=... node e2e/panel-admin.mjs` (crea usuarios de gerencia y almacén en la base local)
+
+## Panel interno (`/admin`)
+
+| Rol | Ve y puede |
+|---|---|
+| Gerente | Todo, incluido margen, costos, reglas del negocio, asignar roles de administración y aprobar precios bajo el margen mínimo |
+| Admin | Productos, precios, costos, fotos, clientes, roles operativos |
+| Vendedor | Pedidos (crear, confirmar, cobrar, descontar dentro del margen), clientes, consulta de productos y stock |
+| Almacén | Inventario (entradas, salidas, ajustes con motivo), preparar y despachar pedidos |
+
+Cada permiso se valida en la base de datos; ocultar botones es solo comodidad.
+El primer gerente se asigna por SQL en Supabase: `update perfiles set rol = 'gerente' where id = '<id del usuario>';`
 
 ## Variables de entorno
 
