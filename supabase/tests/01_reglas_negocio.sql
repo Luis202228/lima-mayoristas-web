@@ -127,8 +127,9 @@ end $$;
 reset role;
 
 -- ---------- Vendedora: confirmar, descuento, pago ----------
+select count(*) as n_ped from public.pedidos \gset
 select pg_temp.como('00000000-0000-0000-0000-0000000000a1');
-select pg_temp.ok('Vendedora ve el pedido', (select count(*) from public.pedidos) = 1);
+select pg_temp.ok('Vendedora ve todos los pedidos', (select count(*) from public.pedidos) = :n_ped);
 select pg_temp.ok('Vendedora NO ve costos', (select count(*) from public.variante_costos) = 0);
 select pg_temp.ok('Vendedora NO ve margen en dashboard', (select public.dashboard_resumen()->>'margen_bruto') is null);
 do $$
@@ -226,6 +227,30 @@ do $$ begin
     and cantidad_min = 6;
   perform pg_temp.ok('Admin no puede poner precio bajo margen', false);
 exception when insufficient_privilege then perform pg_temp.ok('Admin no puede poner precio bajo margen', true);
+end $$;
+do $$ begin
+  update public.perfiles set rol = 'gerente' where id = auth.uid();
+  perform pg_temp.ok('Admin no puede subirse a gerente', false);
+exception when insufficient_privilege then perform pg_temp.ok('Admin no puede subirse a gerente', true);
+end $$;
+do $$ begin
+  update public.perfiles set rol = 'vendedor' where id = '00000000-0000-0000-0000-0000000000a3';
+  perform pg_temp.ok('Admin no puede quitar el rol a gerencia', false);
+exception when insufficient_privilege then perform pg_temp.ok('Admin no puede quitar el rol a gerencia', true);
+end $$;
+update public.perfiles set rol = 'almacen' where id = '00000000-0000-0000-0000-00000000000b';
+select pg_temp.ok('Admin sí puede asignar rol almacén', (select rol = 'almacen' from public.perfiles where id = '00000000-0000-0000-0000-00000000000b'));
+update public.perfiles set rol = 'cliente' where id = '00000000-0000-0000-0000-00000000000b';
+do $$
+declare n_antes int; n_despues int;
+begin
+  select count(*) into n_antes from public.escalas_precio e join public.variantes v on v.id = e.variante_id where v.sku = 'DEMO-03-P2-BEI';
+  begin
+    perform public.guardar_escalas((select id from public.variantes where sku = 'DEMO-03-P2-BEI'), 'general', '[{"cantidad_min":1,"precio":1}]');
+  exception when insufficient_privilege then null;
+  end;
+  select count(*) into n_despues from public.escalas_precio e join public.variantes v on v.id = e.variante_id where v.sku = 'DEMO-03-P2-BEI';
+  perform pg_temp.ok('Si el nuevo precio rompe el margen se conservan las escalas anteriores', n_antes = n_despues and n_antes > 0, n_antes || ' → ' || n_despues);
 end $$;
 reset role;
 

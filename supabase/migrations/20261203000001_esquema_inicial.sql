@@ -982,7 +982,7 @@ $$;
 -- ---------------------------------------------------------------------
 -- Dashboard comercial
 -- ---------------------------------------------------------------------
-create or replace function public.dashboard_resumen(p_desde date default (current_date - 30), p_hasta date default current_date)
+create or replace function public.dashboard_resumen(p_desde date default ((now() at time zone 'America/Lima')::date - 30), p_hasta date default (now() at time zone 'America/Lima')::date)
 returns jsonb
 language plpgsql stable security definer set search_path = public, pg_temp as $$
 declare
@@ -996,11 +996,11 @@ begin
   with ventas as (
     select p.* from public.pedidos p
      where p.estado in ('confirmado', 'pagado', 'en_preparacion', 'despachado', 'entregado')
-       and coalesce(p.confirmado_en, p.created_at)::date between p_desde and p_hasta
+       and (coalesce(p.confirmado_en, p.created_at) at time zone 'America/Lima')::date between p_desde and p_hasta
   )
   select jsonb_build_object(
     'ventas_total', coalesce((select sum(total) from ventas), 0),
-    'ventas_hoy', coalesce((select sum(total) from ventas where coalesce(confirmado_en, created_at)::date = current_date), 0),
+    'ventas_hoy', coalesce((select sum(total) from ventas where (coalesce(confirmado_en, created_at) at time zone 'America/Lima')::date = (now() at time zone 'America/Lima')::date), 0),
     'pedidos_confirmados', (select count(*) from ventas),
     'ticket_promedio', coalesce((select round(avg(total), 2) from ventas), 0),
     'pedidos_pendientes', (select count(*) from public.pedidos where estado = 'pendiente'),
@@ -1010,7 +1010,7 @@ begin
     'ventas_por_canal', coalesce((select jsonb_agg(jsonb_build_object('canal', canal, 'total', t, 'pedidos', n) order by t desc)
                                     from (select canal, sum(total) t, count(*) n from ventas group by canal) x), '[]'::jsonb),
     'ventas_por_dia', coalesce((select jsonb_agg(jsonb_build_object('fecha', d, 'total', t) order by d)
-                                  from (select coalesce(confirmado_en, created_at)::date d, sum(total) t from ventas group by 1) x), '[]'::jsonb),
+                                  from (select (coalesce(confirmado_en, created_at) at time zone 'America/Lima')::date d, sum(total) t from ventas group by 1) x), '[]'::jsonb),
     'ventas_por_region', coalesce((select jsonb_agg(jsonb_build_object('departamento', dep, 'total', t) order by t desc)
                                      from (select coalesce(direccion_entrega->>'departamento', 'Sin dato') dep, sum(total) t from ventas group by 1) x), '[]'::jsonb),
     'mas_vendidos', coalesce((select jsonb_agg(x order by x.unidades desc) from (
