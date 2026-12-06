@@ -40,6 +40,7 @@ Pruebas:
 
 - Reglas de negocio: `psql "$DB_URL" -f supabase/tests/01_reglas_negocio.sql`
 - Compra en la tienda: `node e2e/flujo-compra.mjs`
+- Editor visual: `SUPABASE_SECRET_KEY=... node e2e/editor-visual.mjs`
 - Panel interno: `SUPABASE_SECRET_KEY=... node e2e/panel-admin.mjs` (crea usuarios de gerencia y almacén en la base local)
 
 ## Panel interno (`/admin`)
@@ -57,3 +58,10 @@ El primer gerente se asigna por SQL en Supabase: `update perfiles set rol = 'ger
 ## Variables de entorno
 
 Ver `.env.example`. En Hostinger se cargan en el panel del sitio Node.js.
+
+## Editor visual (`/admin/editor`)
+
+La página de inicio se arma con bloques que se arrastran (editor [Puck](https://puckeditor.com), MIT).
+Los bloques están en `src/editor/config.tsx`. Cada cambio se guarda como borrador; los clientes solo ven
+lo publicado (`publicar_pagina`, solo administración y gerencia) y cada publicación queda en `paginas_versiones`.
+Precios y stock de los bloques de productos se leen en vivo, nunca se guardan en la página.

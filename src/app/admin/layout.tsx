@@ -12,6 +12,7 @@ const MENU = [
   { href: "/admin/productos", texto: "Productos", roles: ["admin", "gerente", "vendedor"] },
   { href: "/admin/inventario", texto: "Inventario", roles: ["almacen", "admin", "gerente", "vendedor"] },
   { href: "/admin/clientes", texto: "Clientes", roles: ["vendedor", "admin", "gerente"] },
+  { href: "/admin/editor", texto: "Editar tienda", roles: ["admin", "gerente"] },
   { href: "/admin/configuracion", texto: "Configuración", roles: ["admin", "gerente"] },
 ];
 
