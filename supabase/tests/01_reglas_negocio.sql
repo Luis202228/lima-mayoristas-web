@@ -258,6 +258,7 @@ reset role;
 do $$
 declare ped uuid := current_setting('test.pedido_b')::uuid;
 begin
+  perform public.vencer_pedidos();  -- vence pedidos viejos de otras pruebas en la base local
   update public.pedidos set vence_en = now() - interval '1 hour' where id = ped;
   perform pg_temp.ok('vencer_pedidos vence 1 pendiente', public.vencer_pedidos() = 1);
   perform pg_temp.ok('El pedido vencido queda en estado vencido', (select estado = 'vencido' from public.pedidos where id = ped));
@@ -269,6 +270,32 @@ insert into public.reclamaciones (tipo, nombre, tipo_documento, numero_documento
 values ('reclamo', 'Juan', 'DNI', '12345678', 'j@x.pe', 'producto', 'Cobertor', 'Llegó roto', 'Cambio');
 select pg_temp.ok('Visitante registra reclamo pero no puede leerlos', (select count(*) from public.reclamaciones) = 0);
 reset role;
+
+-- ---------- Editor visual de páginas ----------
+select pg_temp.como(null);
+select pg_temp.ok('Visitante no lee borradores de páginas', (select count(*) from public.paginas) = 0);
+reset role;
+select pg_temp.como('00000000-0000-0000-0000-0000000000a2');
+do $$ begin
+  perform public.publicar_pagina('inicio', '{"root":{"props":{}},"content":[]}');
+  perform pg_temp.ok('Almacén no puede publicar la tienda', false);
+exception when insufficient_privilege then perform pg_temp.ok('Almacén no puede publicar la tienda', true);
+end $$;
+update public.paginas set borrador = '{"content":[]}' where slug = 'inicio';
+reset role;
+select pg_temp.ok('Almacén no puede cambiar borradores', (select borrador is distinct from '{"content":[]}'::jsonb from public.paginas where slug = 'inicio'));
+select pg_temp.como('00000000-0000-0000-0000-0000000000a3');
+select public.publicar_pagina('inicio', '{"root":{"props":{}},"content":[{"type":"Texto","props":{"id":"t1","titulo":"Hola"}}]}');
+do $$ begin
+  update public.paginas set publicado = '{"content":[]}' where slug = 'inicio';
+  perform pg_temp.ok('Ni gerencia cambia lo publicado sin pasar por publicar_pagina', false);
+exception when insufficient_privilege then perform pg_temp.ok('Ni gerencia cambia lo publicado sin pasar por publicar_pagina', true);
+end $$;
+reset role;
+select pg_temp.como(null);
+select pg_temp.ok('Visitante lee lo publicado', (select public.pagina_publicada('inicio') -> 'content' -> 0 -> 'props' ->> 'titulo') = 'Hola');
+reset role;
+select pg_temp.ok('Cada publicación queda en el historial', (select count(*) from public.paginas_versiones where datos::text like '%"Hola"%') = 1);
 
 -- Resultado
 \o
